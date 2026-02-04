@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORGE — Workout Generator</title>
+  <meta name="description" content="Fully offline, personalized workout generator. No server, no APIs — runs entirely in your browser." />
+
+  <!-- Fonts: Syne (display) + Outfit (body). Google Fonts as progressive
+       enhancement — the app remains fully functional with system fallbacks
+       when offline / fonts fail to load. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     HEADER
+     ════════════════════════════════════════════════════════════ -->
+<header class="app-header" role="banner">
+  <a href="#" class="app-header__logo" aria-label="FORGE home">
+    <!-- dumbbell icon -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="1"  y="7"  width="4" height="10" rx="1.2"/>
+      <rect x="19" y="7"  width="4" height="10" rx="1.2"/>
+      <line x1="5"  y1="12" x2="19" y2="12"/>
+    </svg>
+    FORGE
+  </a>
+
+  <div class="app-header__right">
+    <div class="btn-saved-wrap">
+      <button class="btn btn--secondary" id="btn-saved" aria-label="View saved workouts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+        Saved
+      </button>
+      <span class="saved-badge" id="saved-badge" aria-live="polite"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════
+     PRINT-ONLY HEADER (hidden on screen; shown by @media print)
+     ════════════════════════════════════════════════════════════ -->
+<div class="print-header" aria-hidden="true">
+  <span class="print-header__logo">FORGE</span>
+  <span class="print-header__date" id="print-date"></span>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MAIN
+     ════════════════════════════════════════════════════════════ -->
+<main class="main-wrap">
+
+  <!-- ── Setup Panel ─────────────────────────────────────── -->
+  <section class="setup-panel" aria-label="Workout settings">
+    <div class="setup-panel__title">Configure</div>
+
+    <!-- Goal -->
+    <div class="setup-section">
+      <label class="setup-label" id="label-goal">Training Goal</label>
+      <div class="chip-row" id="chips-goal" role="group" aria-labelledby="label-goal">
+        <div class="chip chip--active" data-value="strength" role="button" tabindex="0">💪 Strength</div>
+        <div class="chip"              data-value="cardio"    role="button" tabindex="0">🏃 Cardio</div>
+        <div class="chip"              data-value="maintenance" role="button" tabindex="0">⚖️ Maintenance</div>
+      </div>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="setup-section">
+      <label class="setup-label" id="label-diff">Difficulty</label>
+      <div class="chip-row" id="chips-difficulty" role="group" aria-labelledby="label-diff">
+        <div class="chip chip--active" data-value="beginner"     role="button" tabindex="0">Beginner</div>
+        <div class="chip"              data-value="intermediate" role="button" tabindex="0">Intermediate</div>
+        <div class="chip"              data-value="advanced"     role="button" tabindex="0">Advanced</div>
+      </div>
+    </div>
+
+    <!-- Equipment -->
+    <div class="setup-section">
+      <label class="setup-label" id="label-equip">Available Equipment</label>
+      <div class="chip-row" id="chips-equipment" role="group" aria-labelledby="label-equip">
+        <div class="chip chip--active" data-value="bodyweight"       role="button" tabindex="0">Bodyweight</div>
+        <div class="chip"              data-value="dumbbells"        role="button" tabindex="0">Dumbbells</div>
+        <div class="chip"              data-value="barbell"          role="button" tabindex="0">Barbell</div>
+        <div class="chip"              data-value="kettlebell"       role="button" tabindex="0">Kettlebell</div>
+        <div class="chip"              data-value="resistance bands" role="button" tabindex="0">Bands</div>
+        <div class="chip"              data-value="pull-up bar"      role="button" tabindex="0">Pull-up Bar</div>
+        <div class="chip"              data-value="cardio machines"  role="button" tabindex="0">Cardio Machines</div>
+      </div>
+    </div>
+
+    <!-- CTAs -->
+    <div class="cta-row">
+      <button class="btn btn--primary btn--primary--pulse" id="btn-generate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Generate Workout
+      </button>
+      <button class="btn btn--secondary" id="btn-reroll" style="display:none" aria-label="Reroll entire workout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"/>
+          <polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        Reroll All
+      </button>
+    </div>
+  </section>
+
+  <!-- ── Workout Display (dynamic) ───────────────────────── -->
+  <div id="workout-display" aria-live="polite">
+    <!-- initial empty state — replaced on first generate -->
+    <div class="empty-state">
+      <svg class="empty-state__illustration" viewBox="0 0 88 88" fill="none"
+           stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true">
+        <!-- abstract dumbbell + motion lines -->
+        <rect x="10" y="34" width="16" height="20" rx="4"/>
+        <rect x="62" y="34" width="16" height="20" rx="4"/>
+        <line x1="26" y1="44" x2="62" y2="44"/>
+        <rect x="30" y="38" width="28" height="12" rx="3"/>
+        <!-- motion lines -->
+        <line x1="8"  y1="24" x2="20" y2="24" opacity=".4"/>
+        <line x1="12" y1="18" x2="28" y2="18" opacity=".25"/>
+        <line x1="68" y1="24" x2="80" y2="24" opacity=".4"/>
+        <line x1="60" y1="18" x2="76" y2="18" opacity=".25"/>
+      </svg>
+      <h2 class="empty-state__title">Ready to Train?</h2>
+      <p class="empty-state__text">
+        Pick your goal, difficulty, and equipment above —<br/>
+        then hit <strong>Generate Workout</strong>.
+      </p>
+    </div>
+  </div>
+
+</main>
+
+<!-- ════════════════════════════════════════════════════════════
+     PRINT FOOTER (hidden on screen)
+     ════════════════════════════════════════════════════════════ -->
+<footer class="print-footer" aria-hidden="true">
+  Generated by FORGE — Offline Workout Generator
+</footer>
+
+<!-- ════════════════════════════════════════════════════════════
+     SAVED WORKOUTS DRAWER
+     ════════════════════════════════════════════════════════════ -->
+<div  class="saved-overlay" id="saved-overlay" aria-hidden="true"></div>
+<aside class="saved-drawer" id="saved-drawer" role="dialog" aria-label="Saved workouts">
+  <div class="saved-drawer__header">
+    <span class="saved-drawer__title">SAVED</span>
+    <button class="saved-drawer__close" id="btn-close-saved" aria-label="Close saved workouts">&times;</button>
+  </div>
+  <!-- list rendered by ui.js -->
+  <div class="saved-list" id="saved-list"></div>
+</aside>
+
+<!-- ════════════════════════════════════════════════════════════
+     SAVE-NAME MODAL
+     ════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-label="Save workout">
+  <div class="modal">
+    <h3 class="modal__title">SAVE WORKOUT</h3>
+    <p  class="modal__subtitle">Give this workout a name (or leave blank for auto).</p>
+    <input type="text" id="save-name-input"
+           placeholder="e.g. Monday Push Day"
+           autocomplete="off"
+           maxlength="60" />
+    <div class="modal__actions">
+      <button class="btn btn--secondary" id="btn-modal-cancel">Cancel</button>
+      <button class="btn btn--primary"   id="btn-modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     TOAST
+     ════════════════════════════════════════════════════════════ -->
+<div class="toast-wrap" aria-live="assertive">
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     SCRIPTS  (order matters — each depends on the one above)
+     ════════════════════════════════════════════════════════════ -->
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/boot.js"></script>
+
+<!-- Stamp the print-date span with today's date (no deps) -->
+<script>
+  document.getElementById('print-date').textContent =
+    new Date().toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' });
+</script>
+
+</body>
+</html>
