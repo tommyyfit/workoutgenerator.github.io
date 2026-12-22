@@ -246,7 +246,7 @@ const UI = (() => {
       return `
         <div class="saved-item">
           <div class="saved-item__info">
-            <div class="saved-item__name">${w.name || 'Workout'}</div>
+            <div class="saved-item__name"></div>
             <div class="saved-item__meta">
               <span class="badge badge--${w.settings.goal} badge--sm">${goalCap}</span>
               ${w.settings.difficulty} · ${Engine.formatTime(w.estimatedTimeSec)} · ${date}
@@ -262,6 +262,12 @@ const UI = (() => {
           </div>
         </div>`;
     }).join('');
+
+    // Workout names are user input, including names restored from localStorage.
+    // Assign text after creating the cards so the browser never parses them as HTML.
+    list.querySelectorAll('.saved-item__name').forEach((element, index) => {
+      element.textContent = workouts[index].name || 'Workout';
+    });
   }
 
   /* ── save modal ───────────────────────────────────────── */
